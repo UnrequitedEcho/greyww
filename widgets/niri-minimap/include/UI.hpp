@@ -41,11 +41,12 @@ struct StyleKey
     bool is_hovered;
     bool is_focused;
     bool is_urgent;
+    bool is_active;
 
     bool operator==(const StyleKey& other) const
     {
         return is_hovered == other.is_hovered && is_focused == other.is_focused &&
-               is_urgent == other.is_urgent;
+               is_urgent == other.is_urgent && is_active == other.is_active;
     }
 };
 
@@ -53,7 +54,7 @@ struct StyleKeyHash
 {
     std::size_t operator()(const StyleKey& k) const
     {
-        return (k.is_hovered << 0) | (k.is_focused << 1) | (k.is_urgent << 2);
+        return (k.is_hovered << 0) | (k.is_focused << 1) | (k.is_urgent << 2) | (k.is_active << 3);
     }
 };
 

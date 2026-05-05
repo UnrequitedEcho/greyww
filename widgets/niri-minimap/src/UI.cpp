@@ -26,37 +26,9 @@ UI::UI(GtkContainer* root, NiriIPC& ipc, std::vector<IconOverrideRule>& icon_ove
     // gtk icon theme
     icon_theme = gtk_icon_theme_get_default();
 
-    // retrieve all possible stylings from gtk css
+    // retrieve all possible style combinations from gtk css
     initializeStyles();
-    /*
-    for (auto &[k, s] : styles) {
-        std::cout << "[f:" << k.is_focused << " u:" << k.is_urgent << " h:" <<
-    k.is_hovered
-                  << "]\n";
-        std::cout << "{ ";
 
-        std::cout << "bg=";
-        std::cout << "rgba(" << s.box_background_color.red << ", " <<
-    s.box_background_color.green
-                  << ", " << s.box_background_color.blue << ", " <<
-    s.box_background_color.alpha
-                  << ")\n";
-
-        std::cout << ", border=";
-        std::cout << "rgba(" << s.box_border_color.red << ", " <<
-    s.box_border_color.green << ", "
-                  << s.box_border_color.blue << ", " << s.box_border_color.alpha
-    << ")\n";
-
-        std::cout << ", bw=" << s.box_border_width << ", radius=" <<
-    s.box_corner_radius
-                  << ", gap=" << s.box_gap << ", pad=" << s.icon_padding
-                  << ", min_w=" << s.icon_min_display_w << ", min_h=" <<
-    s.icon_min_display_h;
-
-        std::cout << " }\n\n";
-    }
-    */
     // wire up callbacks
     g_signal_connect(canvas, "draw", G_CALLBACK(UI::draw_cb), this);
     g_signal_connect(canvas, "button-press-event", G_CALLBACK(UI::button_press_cb), this);
@@ -250,10 +222,11 @@ UI::initializeStyles()
     gtk_style_context_set_path(icon_style_ctx, icon_path);
     gtk_widget_path_free(icon_path);
 
-    for (int mask = 0; mask < (1 << 3); ++mask) {
+    for (int mask = 0; mask < (1 << 4); ++mask) {
         StyleKey styleKey{ static_cast<bool>(mask & (1 << 0)),
                            static_cast<bool>(mask & (1 << 1)),
-                           static_cast<bool>(mask & (1 << 2)) };
+                           static_cast<bool>(mask & (1 << 2)),
+                           static_cast<bool>(mask & (2 << 3)) };
         styles[styleKey] = getStyle(styleKey, box_style_ctx, icon_style_ctx);
     }
 
@@ -279,6 +252,11 @@ UI::getStyle(StyleKey key, GtkStyleContext* box_ctx, GtkStyleContext* icon_ctx)
         gtk_style_context_add_class(box_ctx, "urgent");
     else
         gtk_style_context_remove_class(box_ctx, "urgent");
+
+    if (key.is_active)
+        gtk_style_context_add_class(box_ctx, "active");
+    else
+        gtk_style_context_remove_class(box_ctx, "active");
 
     // defaults
     gdk_rgba_parse(&style.box_background_color, "#646464");

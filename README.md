@@ -3,7 +3,6 @@
 ## For release
 
 - Test multi screen
-- Add Active
 - icon theme different to main theme
 
     ```cpp
