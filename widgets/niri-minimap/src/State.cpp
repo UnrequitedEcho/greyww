@@ -128,11 +128,22 @@ StateManager::get_windows()
     if (workspaces.empty())
         return result;
 
+    // Find the correct workspace
     int active_id = workspaces[0].id;
-    for (const auto& ws : workspaces) {
-        if (ws.is_active && ws.output == output) {
-            active_id = ws.id;
-            break;
+    // If no output give, the one with the focused window
+    if (output.empty()) {
+        for (const auto& w : windows) {
+            if (w.is_focused)
+                active_id = w.workspace_id;
+        }
+    }
+    // If we have an output, the active workspace on that output
+    else {
+        for (const auto& ws : workspaces) {
+            if (ws.is_active && ws.output == output) {
+                active_id = ws.id;
+                break;
+            }
         }
     }
 

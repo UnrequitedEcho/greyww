@@ -22,8 +22,6 @@
     }
     ```
 
-- output fallback if no output given, follow the focused workspace.
-
 ## Later
 
 - support gradients?
