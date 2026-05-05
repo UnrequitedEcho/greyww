@@ -61,7 +61,7 @@ struct StyleKeyHash
 class UI
 {
   public:
-    UI(GtkContainer* root, NiriIPC& ipc, std::vector<IconOverrideRule>& icon_override_rules);
+    UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, std::vector<IconOverrideRule>& icon_override_rules);
     ~UI();
     void redraw(const std::vector<const Window*>& windows);
 

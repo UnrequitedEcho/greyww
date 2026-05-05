@@ -38,11 +38,17 @@ class Minimap
         };
 
         std::string output;
+        std::string icon_theme;
         std::vector<IconOverrideRule> icon_override_rules;
         try {
+            // Extract "output"
             output = extract("output").asString();
-            Json::Value overrides = extract("icon_overrides");
 
+            // Extract "icon-theme"
+            icon_theme = extract("icon-theme").asString();
+
+            // Extract "icon_overrides"
+            Json::Value overrides = extract("icon_overrides");
             for (const auto& j : overrides) {
                 icon_override_rules.push_back(
                   { .match = j["match"].asString(), .regex = std::regex(j["regex"].asString()) });
@@ -53,7 +59,7 @@ class Minimap
         }
 
         niriIPC = new NiriIPC;
-        ui = new UI(root_container, *niriIPC, icon_override_rules);
+        ui = new UI(root_container, *niriIPC, icon_theme, icon_override_rules);
         stateManager = new StateManager(output);
 
         niriIPC->subscribe([this](const std::string& event) {

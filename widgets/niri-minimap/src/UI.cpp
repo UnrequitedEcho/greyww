@@ -6,7 +6,7 @@
 
 #include "UI.hpp"
 
-UI::UI(GtkContainer* root, NiriIPC& ipc, std::vector<IconOverrideRule>& icon_override_rules)
+UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, std::vector<IconOverrideRule>& icon_override_rules)
   : ipc(ipc)
   , icon_override_rules(icon_override_rules)
 {
@@ -24,7 +24,15 @@ UI::UI(GtkContainer* root, NiriIPC& ipc, std::vector<IconOverrideRule>& icon_ove
     gtk_widget_set_vexpand(canvas, TRUE);
 
     // gtk icon theme
-    icon_theme = gtk_icon_theme_get_default();
+    // if no icon theme is provided, choose the global icon theme.
+    // otherwise, use the provided one
+    if (icon_theme_name.empty())
+        icon_theme = gtk_icon_theme_get_default();
+    else {
+        icon_theme = gtk_icon_theme_new();
+        gtk_icon_theme_set_screen(icon_theme, gdk_screen_get_default());
+        gtk_icon_theme_set_custom_theme(icon_theme, icon_theme_name.c_str());
+    }
 
     // retrieve all possible style combinations from gtk css
     initializeStyles();
