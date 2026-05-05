@@ -1,0 +1,53 @@
+/* Minimal CSS
+
+#minimap {
+	margin: 0px;                    /* outer space around the widget */
+	padding: 0px;                   /* inner space between the edges of the widget and the boxes */
+	background-color: transparent;  /* background color of the widget, visible between box gap and in minimap padding */
+}
+
+#minimap .box {
+	background-color: #555555;      /* background color or a box */
+	border-radius: 0px;             /* box roundere corners */
+
+	outline-width: 0px;             /* box edge width (border-width) */
+	outline-color: #6c7086;         /* box edge color (border-color) */
+
+	margin: 1px;                    /* inner gap between boxes */
+}
+
+#minimap .box .icon {
+	padding: 0px;                   /* space between icon and box edges. may be overridden when boxes become too small */
+	min-width: 10px;                /* below this box width, no icon will be displayed */
+	min-height: 10px;               /* below this box height, no icon will be displayed */
+}
+
+/* Box states:
+ *   - default
+ *   - .active    (focused window on a non focused output)
+ *   - .focused   (focused window on the active output)
+ *   - .urgent    (window is marked as urgent)
+ *
+ * Each state has a corresponding :hover variant.
+ */
+
+
+#minimap .box.active {
+	background-color: #999999;
+	outline-color: #ffffff;
+	outline-width: 0px;
+}
+
+/* .focused boxes are also .active.
+ * Define .focused styles after .active to ensure they take precedence. */
+#minimap .box.focused {
+	background-color: #999999;
+	outline-color: #ffffff;
+	outline-width: 0px;
+}
+
+#minimap .box:hover {
+	background-color: #c6c6c6;
+	outline-color: #ffffff;
+	outline-width: 0px;
+}

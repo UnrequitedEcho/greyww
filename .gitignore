@@ -1,0 +1,6 @@
+# Build outputs
+build/
+dist/*.so
+
+# Sublime Text
+*.sublime-*

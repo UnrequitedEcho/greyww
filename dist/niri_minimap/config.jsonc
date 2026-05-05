@@ -1,0 +1,25 @@
+// Minimal jsonc config
+{
+    "height": 35, // minimap will respect it
+    "spacing": 0,
+	"output": "eDP-1", // optional
+    "modules-left": [
+		"cffi/minimap"
+    ],
+    "modules-center": [],
+    "modules-right": [],
+    "cffi/minimap": {
+		"module_path": "path/to/niri_minimap.so",
+		"output" : "eDP-1", // optional
+		"icon_overrides": [
+			{
+			    "match": "chrome",
+			    "regex": "chrome-(.+?)\\.com"
+		    },
+		    {
+				"match": "Alacritty",
+				"regex": "(?:^|\\s)([A-Za-z0-9]+)(?=\\s|$)"
+			}
+		]
+	}
+}
