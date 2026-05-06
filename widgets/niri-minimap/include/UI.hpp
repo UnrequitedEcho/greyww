@@ -1,6 +1,8 @@
 #pragma once
 
+#include <optional>
 #include <regex>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -9,10 +11,13 @@
 #include "NiriIPC.hpp"
 #include "State.hpp"
 
-struct IconOverrideRule
+struct IconRewriteRule
 {
-    std::string match;
-    std::regex regex;
+    std::optional<std::regex> appid;
+    std::optional<std::regex> title;
+    std::string replace;
+
+    std::string apply(const std::string& appid_str, const std::string& title_str) const;
 };
 
 struct Rect
@@ -61,7 +66,10 @@ struct StyleKeyHash
 class UI
 {
   public:
-    UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, std::vector<IconOverrideRule>& icon_override_rules);
+    UI(GtkContainer* root,
+       NiriIPC& ipc,
+       std::string icon_theme_name,
+       std::vector<IconRewriteRule>& icon_rewrite_rules);
     ~UI();
     void redraw(const std::vector<const Window*>& windows);
 
@@ -69,7 +77,7 @@ class UI
     GtkWidget* canvas;
     NiriIPC& ipc;
     float scale = 0.f;
-    std::vector<IconOverrideRule> icon_override_rules;
+    std::vector<IconRewriteRule> icon_rewrite_rules;
 
     std::vector<Rect> rects;
     std::unordered_map<StyleKey, Style, StyleKeyHash> styles;

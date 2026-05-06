@@ -1,14 +1,41 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
+#include <regex>
 #include <sstream>
 
 #include "UI.hpp"
 
-UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, std::vector<IconOverrideRule>& icon_override_rules)
+std::string
+IconRewriteRule::apply(const std::string& appid_str, const std::string& title_str) const
+{
+    // Check if match on both fields
+    std::smatch appid_match;
+    if (appid && !std::regex_search(appid_str, appid_match, *appid))
+        return "";
+
+    std::smatch title_match;
+    if (title && !std::regex_search(title_str, title_match, *title))
+        return "";
+
+    // If it's a dynamic replace, return the correct catpure
+    if (replace.find("{appid}") != std::string::npos && appid_match.size() > 1)
+        return appid_match[1].str();
+
+    else if (replace.find("{title}") != std::string::npos && title_match.size() > 1)
+        return title_match[1].str();
+
+    // it's a static match, just return the replace string as is.
+    else
+        return replace;
+}
+
+UI::UI(GtkContainer* root,
+       NiriIPC& ipc,
+       std::string icon_theme_name,
+       std::vector<IconRewriteRule>& icon_override_rules)
   : ipc(ipc)
-  , icon_override_rules(icon_override_rules)
+  , icon_rewrite_rules(icon_override_rules)
 {
     // hierarchy is root -> box -> canvas
     // box container is needed to correctly react to outer widget CSS
@@ -500,21 +527,13 @@ UI::tokenize(const std::string& app_id, const std::string& title)
 {
     std::vector<std::string> tokens;
 
-    // If we have a custom rule for this appid, do the regex
-    for (const auto& rule : icon_override_rules) {
-        if (app_id.find(rule.match) == std::string::npos)
-            continue;
-
-        std::smatch m;
-
-        if (std::regex_search(title, m, rule.regex))
-            tokens.push_back(m[1].str());
-
-        if (std::regex_search(app_id, m, rule.regex))
-            tokens.push_back(m[1].str());
+    // If we have a custom rule for this appid/title, apply the regex replace for the app_id / title
+    for (const auto& rule : icon_rewrite_rules) {
+        std::string result = rule.apply(app_id, title);
+        if (!result.empty()) {
+            tokens.push_back(result);
+        }
     }
-    if (!tokens.empty())
-        return tokens;
 
     std::string cleaned;
     for (char c : app_id)

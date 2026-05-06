@@ -39,7 +39,7 @@ class Minimap
 
         std::string output;
         std::string icon_theme;
-        std::vector<IconOverrideRule> icon_override_rules;
+        std::vector<IconRewriteRule> icon_rewrite_rules;
         try {
             // Extract "output"
             output = extract("output").asString();
@@ -47,11 +47,29 @@ class Minimap
             // Extract "icon-theme"
             icon_theme = extract("icon-theme").asString();
 
-            // Extract "icon_overrides"
-            Json::Value overrides = extract("icon_overrides");
+            // Extract "rewrite"
+            Json::Value overrides = extract("rewrite");
             for (const auto& j : overrides) {
-                icon_override_rules.push_back(
-                  { .match = j["match"].asString(), .regex = std::regex(j["regex"].asString()) });
+                IconRewriteRule rule;
+
+                if (j.isMember("appid") && !j["appid"].asString().empty())
+                    rule.appid = std::regex(j["appid"].asString());
+
+                if (j.isMember("title") && !j["title"].asString().empty())
+                    rule.title = std::regex(j["title"].asString());
+
+                if (j.isMember("replace"))
+                    rule.replace = j["replace"].asString();
+
+                if ((!rule.appid && !rule.title) || rule.replace.empty()) {
+                    std::cerr << std::format(
+                        "[MINIMAP] Config warning: malformed rewrite rule ignored {}",
+                        j.toStyledString()
+                    );
+                    continue;
+                }
+
+                icon_rewrite_rules.push_back(std::move(rule));
             }
 
         } catch (const std::exception& e) {
@@ -59,7 +77,7 @@ class Minimap
         }
 
         niriIPC = new NiriIPC;
-        ui = new UI(root_container, *niriIPC, icon_theme, icon_override_rules);
+        ui = new UI(root_container, *niriIPC, icon_theme, icon_rewrite_rules);
         stateManager = new StateManager(output);
 
         niriIPC->subscribe([this](const std::string& event) {
@@ -93,7 +111,7 @@ class Minimap
 
     void reconnect()
     {
-        std::cout << "[MINIMAP] reconnecting to niri event stream\n" << std::endl;
+        std::cout << "[MINIMAP] reconnecting to niri event stream" << std::endl;
         niriIPC->disconnect();
         stateManager->clear();
         niriIPC->connect_and_listen();
