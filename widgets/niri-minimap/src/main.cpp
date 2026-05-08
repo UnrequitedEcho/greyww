@@ -120,8 +120,9 @@ class Minimap
     void redraw_ui()
     {
         // std::cout << "[MINIMAP] rebuilding UI\n" << std::endl;
-        // std::cout << stateManager << std::endl;
-        ui->redraw(stateManager->get_windows());
+        // std::cout << *stateManager << std::endl;
+        auto windows = stateManager->get_windows();
+        ui->redraw(windows);
     }
 };
 

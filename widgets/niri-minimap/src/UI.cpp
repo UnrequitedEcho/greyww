@@ -393,6 +393,10 @@ UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap
             window_index++;
         }
 
+        // In some really weird transient cases, there can be an empty column
+        if (col_windows.empty())
+            continue;
+        
         int box_width = col_windows[0]->width * scale;
 
         int n = col_windows.size();

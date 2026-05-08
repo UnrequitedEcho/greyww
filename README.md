@@ -29,10 +29,4 @@ For any Alacritty window, this will try to extract a word that does not contain 
 
 # TODO
 
-## For release
-
-- Test multi screen
-
-## Later
-
 - support gradients?
