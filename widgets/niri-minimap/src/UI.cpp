@@ -1,10 +1,9 @@
 #include <algorithm>
-#include <filesystem>
-#include <fstream>
 #include <regex>
 #include <sstream>
 
 #include "UI.hpp"
+#include "Icons.hpp"
 
 std::string
 IconRewriteRule::apply(const std::string& appid_str, const std::string& title_str) const
@@ -50,19 +49,11 @@ UI::UI(GtkContainer* root,
     gtk_container_add(GTK_CONTAINER(box_container), canvas);
     gtk_widget_set_vexpand(canvas, TRUE);
 
-    // gtk icon theme
-    // if no icon theme is provided, choose the global icon theme.
-    // otherwise, use the provided one
-    if (icon_theme_name.empty())
-        icon_theme = gtk_icon_theme_get_default();
-    else {
-        icon_theme = gtk_icon_theme_new();
-        gtk_icon_theme_set_screen(icon_theme, gdk_screen_get_default());
-        gtk_icon_theme_set_custom_theme(icon_theme, icon_theme_name.c_str());
-    }
-
     // retrieve all possible style combinations from gtk css
     initializeStyles();
+
+    // initialize icon theme and cache
+    icon_lookup = IconLookup(icon_theme_name);
 
     // wire up callbacks
     g_signal_connect(canvas, "draw", G_CALLBACK(UI::draw_cb), this);
@@ -71,8 +62,7 @@ UI::UI(GtkContainer* root,
     g_signal_connect(canvas, "leave-notify-event", G_CALLBACK(UI::mouse_leave_cb), this);
 }
 
-UI::~UI()
-{
+UI::~UI() {
     for (auto& [k, surface] : icon_cache) {
         if (surface)
             cairo_surface_destroy(surface);
@@ -473,62 +463,6 @@ UI::rounded_rect(cairo_t* cr, double x, double y, double w, double h, double r)
 cairo_surface_t*
 UI::getIcon(const std::string& app_id, const std::string& title, int icon_size)
 {
-    auto tokens = tokenize(app_id, title);
-
-    // Try to find the icon in the cache
-    for (const auto& token : tokens) {
-        // Cache hit
-        auto it = icon_cache.find(token);
-        if (it != icon_cache.end()) {
-            if (it->second != nullptr)
-                return it->second;
-            else // negative cache hit
-                continue;
-        }
-
-        // Cache miss
-        // Find an icon name for the token
-        std::string icon_name = tokenToIconName(token);
-        if (icon_name.empty()) {
-            icon_cache[token] = nullptr;
-            continue;
-        }
-
-        // Ask Gtk for the corresponding icon
-        GtkIconInfo* info = gtk_icon_theme_lookup_icon(
-          icon_theme, icon_name.c_str(), icon_size, GTK_ICON_LOOKUP_GENERIC_FALLBACK);
-        if (!info) {
-            icon_cache[token] = nullptr;
-            continue;
-        }
-
-        // Make Gtk load the icon
-        GError* err = nullptr;
-        GdkPixbuf* pixbuf = gtk_icon_info_load_icon(info, &err);
-        if (!pixbuf) {
-            if (err)
-                g_error_free(err);
-
-            icon_cache[token] = nullptr;
-            continue;
-        }
-
-        // Convert to Cairo Surface and cache it
-        cairo_surface_t* surface = gdk_cairo_surface_create_from_pixbuf(pixbuf, 1, nullptr);
-        icon_cache[token] = surface;
-
-        g_object_unref(info);
-        g_object_unref(pixbuf);
-
-        return surface;
-    }
-
-    return nullptr;
-}
-
-std::vector<std::string>
-UI::tokenize(const std::string& app_id, const std::string& title)
-{
     std::vector<std::string> tokens;
 
     // If we have a custom rule for this appid/title, apply the regex replace for the app_id / title
@@ -539,6 +473,7 @@ UI::tokenize(const std::string& app_id, const std::string& title)
         }
     }
 
+    // Otherwise (or as a fallback), split the appid to get tokens
     std::string cleaned;
     for (char c : app_id)
         cleaned += std::isalnum(static_cast<unsigned char>(c)) ? c : ' ';
@@ -554,55 +489,38 @@ UI::tokenize(const std::string& app_id, const std::string& title)
         tokens.push_back(word);
     }
 
-    return tokens;
-}
-
-std::string
-UI::tokenToIconName(const std::string& token)
-{
-    // Find .desktop file
-    std::string desktop_file;
-
-    static const std::vector<std::string> dirs = { std::string(getenv("HOME")) +
-                                                     "/.local/share/applications",
-                                                   "/usr/local/share/applications",
-                                                   "/usr/share/applications" };
-
-    for (const auto& dir : dirs) {
-        if (!std::filesystem::exists(dir))
-            continue;
-
-        for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-            if (entry.path().extension() != ".desktop")
+    // For each token, try to get the icon
+    for (const auto& token : tokens) {
+        // Try the cache first
+        auto it = icon_cache.find(token);
+        if (it != icon_cache.end()) {
+            if (it->second != nullptr)
+                return it->second;
+            else // negative cache hit
                 continue;
-
-            std::string dname = entry.path().stem().string();
-            std::transform(dname.begin(), dname.end(), dname.begin(), ::tolower);
-
-            if (dname == token || dname.find(token) != std::string::npos) {
-                desktop_file = entry.path();
-                break;
-            }
         }
 
-        if (!desktop_file.empty())
-            break;
-    }
+        // Cache miss: lookup and load the icon as a cairo surface
+        GtkIconInfo* icon_info = icon_lookup.getIconInfo(token, icon_size, true);
+        GError* err = nullptr;
+        GdkPixbuf* pixbuf = gtk_icon_info_load_icon(icon_info, &err);
+        if (!pixbuf) {
+            if (err)
+                g_error_free(err);
 
-    // Parse it and extract icon name
-    std::string icon_name;
-    if (!desktop_file.empty()) {
-        std::ifstream file(desktop_file);
-        std::string line;
-        while (std::getline(file, line)) {
-            if (line.rfind("Icon=", 0) == 0) {
-                icon_name = line.substr(5);
-                break;
-            }
+            icon_cache[token] = nullptr;
+            continue;
+        }
+        cairo_surface_t* surface = gdk_cairo_surface_create_from_pixbuf(pixbuf, 1, nullptr);
+
+        g_object_unref(icon_info);
+        g_object_unref(pixbuf);
+
+        if (surface) {
+            icon_cache[token] = surface;
+            return surface;
         }
     }
-    if (icon_name.empty())
-        icon_name = token;
 
-    return icon_name;
+    return nullptr;
 }

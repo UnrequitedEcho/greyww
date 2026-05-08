@@ -1,4 +1,4 @@
-shared_library(
+shared_module(
     'niri_minimap',
     [
         'src/main.cpp',
@@ -8,9 +8,9 @@ shared_library(
     ],
     include_directories: include_directories('include'),
     dependencies: [
-        dependency('gtk+-3.0', version: '>=3.22.0'),
+        common_dep,
         dependency('jsoncpp'),
-        dependency('giomm-2.4'),
+        dependency('giomm-2.4')
     ],
     name_prefix: '',
     install: true,

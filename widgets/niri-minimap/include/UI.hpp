@@ -10,6 +10,7 @@
 
 #include "NiriIPC.hpp"
 #include "State.hpp"
+#include "Icons.hpp"
 
 struct IconRewriteRule
 {
@@ -70,7 +71,9 @@ class UI
        NiriIPC& ipc,
        std::string icon_theme_name,
        std::vector<IconRewriteRule>& icon_rewrite_rules);
+
     ~UI();
+
     void redraw(const std::vector<const Window*>& windows);
 
   private:
@@ -83,8 +86,9 @@ class UI
     std::unordered_map<StyleKey, Style, StyleKeyHash> styles;
     int hovered_index = -1;
 
+    IconLookup icon_lookup;
     std::unordered_map<std::string, cairo_surface_t*> icon_cache;
-    GtkIconTheme* icon_theme;
+
 
     // Callbacks
     static gboolean draw_cb(GtkWidget* w, cairo_t* cr, gpointer data)
@@ -127,6 +131,4 @@ class UI
 
     // Icons
     cairo_surface_t* getIcon(const std::string& app_id, const std::string& title, int icon_size);
-    std::vector<std::string> tokenize(const std::string& app_id, const std::string& title);
-    static std::string tokenToIconName(const std::string& token);
 };
