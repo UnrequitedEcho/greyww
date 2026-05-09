@@ -14,7 +14,7 @@ podman build -t wbcffi-dev build-container/
 
 ```bash
 podman run --rm -it -v $PWD:/src -w /src wbcffi-dev bash
-meson setup build --buildtype=release # first time only
+meson setup build --buildtype=release
 meson install -C build
 ```
 

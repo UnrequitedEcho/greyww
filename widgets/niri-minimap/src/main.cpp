@@ -13,7 +13,7 @@ class Minimap {
             size_t config_entries_len) {
         std::string output;
         std::string icon_theme;
-        bool prefer_symbolic;
+        bool prefer_symbolic = false;
         std::vector<IconRewriteRule> icon_rewrite_rules;
         // Extract values from config
         try {
