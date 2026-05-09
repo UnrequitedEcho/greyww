@@ -1,12 +1,16 @@
-From the root of the repo:
+# Development Container
 
-- Build container
+You do not need a container to build this project, but I personally use one to keep the build environment reproducible and isolated.
+
+If you would rather build natively on your system, you can refer to the [Dockerfile](Dockerfile) for the full list of build dependencies. Below are some useful commands (using `podman`, but it should work the same with `docker`). The binaries are automatically copied to [dist/](../dist/)
+
+## Build the image
 
 ``` bash
 podman build -t wbcffi-dev build-container/
 ```
 
-- One-off build
+## One-off build
 
 ```bash
 podman run --rm -it -v $PWD:/src -w /src wbcffi-dev bash
@@ -14,7 +18,7 @@ meson setup build --buildtype=release # first time only
 meson install -C build
 ```
 
-- Persistent dev container
+## Persistent dev container
 
 ```bash
 # first start
