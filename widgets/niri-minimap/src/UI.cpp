@@ -27,9 +27,11 @@ std::string IconRewriteRule::apply(const std::string& appid_str,
         return replace;
 }
 
-UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name,
+UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, bool prefer_Symbolic,
        std::vector<IconRewriteRule>& icon_override_rules)
-    : ipc(ipc), icon_rewrite_rules(icon_override_rules) {
+    : ipc(ipc),
+      icon_rewrite_rules(icon_override_rules),
+      icon_lookup(IconLookup(icon_theme_name, prefer_Symbolic)) {
     // hierarchy is root -> box -> canvas
     // box container is needed to correctly react to outer widget CSS
     GtkWidget* box_container = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -45,9 +47,6 @@ UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name,
 
     // retrieve all possible style combinations from gtk css
     initializeStyles();
-
-    // initialize icon theme and cache
-    icon_lookup = IconLookup(icon_theme_name);
 
     // wire up callbacks
     g_signal_connect(canvas, "draw", G_CALLBACK(UI::draw_cb), this);

@@ -59,7 +59,7 @@ struct StyleKeyHash {
 
 class UI {
    public:
-    UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name,
+    UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, bool prefer_symbolic,
        std::vector<IconRewriteRule>& icon_rewrite_rules);
 
     ~UI();

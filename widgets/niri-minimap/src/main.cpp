@@ -13,6 +13,7 @@ class Minimap {
             size_t config_entries_len) {
         std::string output;
         std::string icon_theme;
+        bool prefer_symbolic;
         std::vector<IconRewriteRule> icon_rewrite_rules;
         try {
             // Extract "output"
@@ -21,6 +22,10 @@ class Minimap {
             // Extract "icon-theme"
             icon_theme =
                 ExtractFromConfig("icon-theme", config_entries, config_entries_len).asString();
+
+            // Extract "prefer-symbolic"
+            prefer_symbolic =
+                ExtractFromConfig("prefer-symbolic", config_entries, config_entries_len).asBool();
 
             // Extract "rewrite"
             Json::Value overrides =
@@ -51,7 +56,7 @@ class Minimap {
         }
 
         niriIPC = new NiriIPC;
-        ui = new UI(root_container, *niriIPC, icon_theme, icon_rewrite_rules);
+        ui = new UI(root_container, *niriIPC, icon_theme, prefer_symbolic, icon_rewrite_rules);
         stateManager = new StateManager(output);
 
         niriIPC->subscribe([this](const std::string& event) {
