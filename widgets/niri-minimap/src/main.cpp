@@ -15,21 +15,16 @@ class Minimap {
         std::string icon_theme;
         bool prefer_symbolic;
         std::vector<IconRewriteRule> icon_rewrite_rules;
+        // Extract values from config
         try {
-            // Extract "output"
             output = ExtractFromConfig("output", config_entries, config_entries_len).asString();
-
-            // Extract "icon-theme"
             icon_theme =
                 ExtractFromConfig("icon-theme", config_entries, config_entries_len).asString();
-
-            // Extract "prefer-symbolic"
             prefer_symbolic =
                 ExtractFromConfig("prefer-symbolic", config_entries, config_entries_len).asBool();
-
-            // Extract "rewrite"
             Json::Value overrides =
                 ExtractFromConfig("rewrite", config_entries, config_entries_len);
+
             for (const auto& j : overrides) {
                 IconRewriteRule rule;
 
@@ -52,7 +47,7 @@ class Minimap {
             }
 
         } catch (const std::exception& e) {
-            std::cerr << "[MINIMAP] Config error : " << e.what() << std::endl;
+            std::cerr << "[MINIMAP] Config warning : " << e.what() << std::endl;
         }
 
         niriIPC = new NiriIPC;

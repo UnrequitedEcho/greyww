@@ -27,11 +27,11 @@ std::string IconRewriteRule::apply(const std::string& appid_str,
         return replace;
 }
 
-UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, bool prefer_Symbolic,
+UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name, bool prefer_symbolic,
        std::vector<IconRewriteRule>& icon_override_rules)
     : ipc(ipc),
       icon_rewrite_rules(icon_override_rules),
-      icon_lookup(IconLookup(icon_theme_name, prefer_Symbolic)) {
+      icon_lookup(IconLookup(icon_theme_name, prefer_symbolic)) {
     // hierarchy is root -> box -> canvas
     // box container is needed to correctly react to outer widget CSS
     GtkWidget* box_container = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -416,7 +416,6 @@ void UI::rounded_rect(cairo_t* cr, double x, double y, double w, double h, doubl
 
 cairo_surface_t* UI::getIcon(const std::string& app_id, const std::string& title, int icon_size) {
     std::vector<std::string> tokens;
-
     // If we have a custom rule for this appid/title, apply the regex replace for the app_id / title
     for (const auto& rule : icon_rewrite_rules) {
         std::string result = rule.apply(app_id, title);
@@ -439,6 +438,12 @@ cairo_surface_t* UI::getIcon(const std::string& app_id, const std::string& title
         tokens.push_back(word);
     }
 
+    // std::cout << std::format("Appid={} Title={} Tokens=", app_id, title);
+    // for (const auto& t: tokens) {
+    //     std::cout << t << " ";
+    // }
+    // std::cout << std::endl;
+
     // For each token, try to get the icon
     for (const auto& token : tokens) {
         // Try the cache first
@@ -452,14 +457,17 @@ cairo_surface_t* UI::getIcon(const std::string& app_id, const std::string& title
 
         // Cache miss: lookup and load the icon as a cairo surface
         GtkIconInfo* icon_info = icon_lookup.getIconInfo(token, icon_size, true);
+        GdkPixbuf* pixbuf = nullptr;
         GError* err = nullptr;
-        GdkPixbuf* pixbuf = gtk_icon_info_load_icon(icon_info, &err);
+        if (icon_info) pixbuf = gtk_icon_info_load_icon(icon_info, &err);
+
         if (!pixbuf) {
             if (err) g_error_free(err);
 
             icon_cache[token] = nullptr;
             continue;
         }
+
         cairo_surface_t* surface = gdk_cairo_surface_create_from_pixbuf(pixbuf, 1, nullptr);
 
         g_object_unref(icon_info);

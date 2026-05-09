@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iostream>
 #include <vector>
 
 IconLookup::IconLookup(const std::string& icon_theme_name, bool preferSymbolic)
@@ -86,19 +87,26 @@ std::string IconLookup::iconNameForApp(const std::string& app_name) {
 
 Json::Value ExtractFromConfig(const char* key, const wbcffi_config_entry* config_entries,
                               size_t config_entries_len) {
+    Json::Value v;
     const char* raw = nullptr;
     for (size_t i = 0; i < config_entries_len; i++) {
         if (std::strcmp(config_entries[i].key, key) == 0) raw = config_entries[i].value;
     }
 
-    if (!raw) throw std::runtime_error(std::format("Could not find config key {}", key));
+    if (!raw) {
+        std::cerr << std::format("[MINIMAP] Config warning: Could not find config key {}", key)
+                  << std::endl;
+        return v;
+    }
 
     Json::CharReaderBuilder builder;
     std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
-    Json::Value v;
+
     std::string err;
     if (!reader->parse(raw, raw + strlen(raw), &v, &err))
-        throw std::runtime_error(
-            std::format("Error parsing value for config key {}: {}", key, err));
+        std::cerr << std::format(
+                         "[MINIMAP] Config warning: Error parsing value for config key {}: {}", key,
+                         err)
+                  << std::endl;
     return v;
 }
