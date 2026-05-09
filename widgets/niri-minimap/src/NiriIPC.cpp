@@ -1,33 +1,22 @@
-#include <cstring>
-#include <iostream>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <sys/un.h>
-
-#include <giomm.h>
-
 #include "NiriIPC.hpp"
 
-NiriIPC::~NiriIPC()
-{
-    disconnect();
-}
+#include <giomm.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
-void
-NiriIPC::subscribe(Callback cb)
-{
-    subscribers.push_back(cb);
-}
+#include <cstring>
+#include <iostream>
 
-void
-NiriIPC::connect_and_listen()
-{
-    if (running)
-        return;
+NiriIPC::~NiriIPC() { disconnect(); }
+
+void NiriIPC::subscribe(Callback cb) { subscribers.push_back(cb); }
+
+void NiriIPC::connect_and_listen() {
+    if (running) return;
 
     sock = connect_socket();
-    if (sock < 0)
-        return;
+    if (sock < 0) return;
 
     running = true;
 
@@ -56,11 +45,8 @@ NiriIPC::connect_and_listen()
     });
 }
 
-void
-NiriIPC::disconnect()
-{
-    if (!running)
-        return;
+void NiriIPC::disconnect() {
+    if (!running) return;
 
     running = false;
 
@@ -69,16 +55,12 @@ NiriIPC::disconnect()
         sock = -1;
     }
 
-    if (ipc_thread.joinable())
-        ipc_thread.join();
+    if (ipc_thread.joinable()) ipc_thread.join();
 }
 
-void
-NiriIPC::send_message(const Json::Value& message)
-{
+void NiriIPC::send_message(const Json::Value& message) {
     int sock = connect_socket();
-    if (sock < 0)
-        return;
+    if (sock < 0) return;
 
     auto unix_ostream = Gio::UnixOutputStream::create(sock, true);
     auto ostream = Gio::DataOutputStream::create(unix_ostream);
@@ -92,27 +74,23 @@ NiriIPC::send_message(const Json::Value& message)
         std::cerr << "error writing to niri socket: " << payload << std::endl;
 }
 
-void
-NiriIPC::emit(const std::string& message)
-{
+void NiriIPC::emit(const std::string& message) {
     auto msg = std::make_shared<std::string>(message);
 
     for (const auto& subscriber : subscribers) {
         // very cursed way to call subscriber in main thread
         g_idle_add(
-          [](gpointer data) -> gboolean {
-              auto* task = static_cast<std::function<void()>*>(data);
-              (*task)();
-              delete task;
-              return FALSE;
-          },
-          new std::function<void()>([subscriber, msg]() { subscriber(*msg); }));
+            [](gpointer data) -> gboolean {
+                auto* task = static_cast<std::function<void()>*>(data);
+                (*task)();
+                delete task;
+                return FALSE;
+            },
+            new std::function<void()>([subscriber, msg]() { subscriber(*msg); }));
     }
 }
 
-int
-NiriIPC::connect_socket()
-{
+int NiriIPC::connect_socket() {
     const char* socket_path = getenv("NIRI_SOCKET");
 
     if (socket_path == nullptr) {

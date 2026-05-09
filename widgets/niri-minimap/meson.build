@@ -9,7 +9,6 @@ shared_module(
     include_directories: include_directories('include'),
     dependencies: [
         common_dep,
-        dependency('jsoncpp'),
         dependency('giomm-2.4')
     ],
     name_prefix: '',

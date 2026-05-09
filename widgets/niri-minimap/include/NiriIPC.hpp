@@ -1,14 +1,14 @@
 #pragma once
 
+#include <json/json.h>
+
 #include <atomic>
 #include <functional>
-#include <json/json.h>
 #include <string>
 #include <thread>
 
-class NiriIPC
-{
-  public:
+class NiriIPC {
+   public:
     using Callback = std::function<void(const std::string& event)>;
 
     ~NiriIPC();
@@ -17,7 +17,7 @@ class NiriIPC
     void disconnect();
     void send_message(const Json::Value& message);
 
-  private:
+   private:
     std::vector<Callback> subscribers;
     std::thread ipc_thread;
     std::atomic<bool> running = false;

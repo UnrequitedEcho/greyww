@@ -1,11 +1,11 @@
 #pragma once
 
 #include <json/json.h>
+
 #include <string>
 #include <vector>
 
-struct Window
-{
+struct Window {
     int id;
     int workspace_id;
     std::string app_id;
@@ -20,34 +20,24 @@ struct Window
     float width;
 };
 
-struct Workspace
-{
+struct Workspace {
     int id;
     std::string output;
     bool is_active = false;
 };
 
-enum class StateChangeResult
-{
-    NoChange,
-    VisualChange,
-    Desync
-};
+enum class StateChangeResult { NoChange, VisualChange, Desync };
 
-class StateManager
-{
-  public:
-    StateManager(const std::string& output)
-      : output(output)
-    {
-    }
+class StateManager {
+   public:
+    StateManager(const std::string& output) : output(output) {}
 
     StateChangeResult handle_event(const std::string& event);
     void clear();
     void print();
     const std::vector<const Window*> get_windows();
 
-  private:
+   private:
     std::string output;
     std::vector<Window> windows;
     std::vector<Workspace> workspaces;

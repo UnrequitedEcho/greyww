@@ -1,21 +1,19 @@
+#include "UI.hpp"
+
 #include <algorithm>
 #include <regex>
 #include <sstream>
 
-#include "UI.hpp"
-#include "Icons.hpp"
+#include "Common.hpp"
 
-std::string
-IconRewriteRule::apply(const std::string& appid_str, const std::string& title_str) const
-{
+std::string IconRewriteRule::apply(const std::string& appid_str,
+                                   const std::string& title_str) const {
     // Check if match on both fields
     std::smatch appid_match;
-    if (appid && !std::regex_search(appid_str, appid_match, *appid))
-        return "";
+    if (appid && !std::regex_search(appid_str, appid_match, *appid)) return "";
 
     std::smatch title_match;
-    if (title && !std::regex_search(title_str, title_match, *title))
-        return "";
+    if (title && !std::regex_search(title_str, title_match, *title)) return "";
 
     // If it's a dynamic replace, return the correct catpure
     if (replace.find("{appid}") != std::string::npos && appid_match.size() > 1)
@@ -29,13 +27,9 @@ IconRewriteRule::apply(const std::string& appid_str, const std::string& title_st
         return replace;
 }
 
-UI::UI(GtkContainer* root,
-       NiriIPC& ipc,
-       std::string icon_theme_name,
+UI::UI(GtkContainer* root, NiriIPC& ipc, std::string icon_theme_name,
        std::vector<IconRewriteRule>& icon_override_rules)
-  : ipc(ipc)
-  , icon_rewrite_rules(icon_override_rules)
-{
+    : ipc(ipc), icon_rewrite_rules(icon_override_rules) {
     // hierarchy is root -> box -> canvas
     // box container is needed to correctly react to outer widget CSS
     GtkWidget* box_container = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -64,14 +58,11 @@ UI::UI(GtkContainer* root,
 
 UI::~UI() {
     for (auto& [k, surface] : icon_cache) {
-        if (surface)
-            cairo_surface_destroy(surface);
+        if (surface) cairo_surface_destroy(surface);
     }
 }
 
-void
-UI::redraw(const std::vector<const Window*>& windows)
-{
+void UI::redraw(const std::vector<const Window*>& windows) {
     int height = gtk_widget_get_allocated_height(canvas);
 
     if (windows.empty()) {
@@ -89,7 +80,7 @@ UI::redraw(const std::vector<const Window*>& windows)
     }
 
     // get the box margin from style
-    int box_gap = styles[{ false, false, false }].box_gap;
+    int box_gap = styles[{false, false, false}].box_gap;
     makeRects(windows, height, box_gap, scale);
 
     Rect last_rect = rects[windows.size() - 1];
@@ -102,44 +93,30 @@ UI::redraw(const std::vector<const Window*>& windows)
 // ------------------------------------------------------------------------------------------------
 // Callbacks
 // ------------------------------------------------------------------------------------------------
-gboolean
-UI::on_draw(GtkWidget* widget, cairo_t* cr)
-{
+gboolean UI::on_draw(GtkWidget* widget, cairo_t* cr) {
     for (size_t i = 0; i < rects.size(); i++) {
         auto& r = rects[i];
 
-        StyleKey styleKey{ ((int)i == hovered_index), r.is_focused, r.is_urgent };
+        StyleKey styleKey{((int)i == hovered_index), r.is_focused, r.is_urgent};
         const Style& style = styles[styleKey];
 
         // draw box
-        rounded_rect(cr,
-                     r.x,
-                     r.y,
-                     r.w,
-                     r.h,
+        rounded_rect(cr, r.x, r.y, r.w, r.h,
                      std::max(0.0, style.box_corner_radius - (style.box_border_width / 2.0)));
 
-        cairo_set_source_rgba(cr,
-                              style.box_background_color.red,
-                              style.box_background_color.green,
-                              style.box_background_color.blue,
-                              style.box_background_color.alpha);
+        cairo_set_source_rgba(cr, style.box_background_color.red, style.box_background_color.green,
+                              style.box_background_color.blue, style.box_background_color.alpha);
         cairo_fill_preserve(cr);
 
-        cairo_set_source_rgba(cr,
-                              style.box_border_color.red,
-                              style.box_border_color.green,
-                              style.box_border_color.blue,
-                              style.box_border_color.alpha);
+        cairo_set_source_rgba(cr, style.box_border_color.red, style.box_border_color.green,
+                              style.box_border_color.blue, style.box_border_color.alpha);
         cairo_set_line_width(cr, style.box_border_width);
         cairo_stroke(cr);
 
         // draw icon
-        if (!r.icon)
-            continue;
+        if (!r.icon) continue;
 
-        if (r.w < style.icon_min_display_w || r.h < style.icon_min_display_h)
-            continue;
+        if (r.w < style.icon_min_display_w || r.h < style.icon_min_display_h) continue;
 
         float max_pad_w = (r.w - style.icon_min_display_w) / 2.0;
         float max_pad_h = (r.h - style.icon_min_display_h) / 2.0;
@@ -170,9 +147,7 @@ UI::on_draw(GtkWidget* widget, cairo_t* cr)
     return FALSE;
 }
 
-gboolean
-UI::on_button_press(GtkWidget* widget, GdkEventButton* event)
-{
+gboolean UI::on_button_press(GtkWidget* widget, GdkEventButton* event) {
     for (auto& r : rects) {
         if (event->x >= r.x && event->x <= r.x + r.w && event->y >= r.y && event->y <= r.y + r.h) {
             Json::Value msg;
@@ -184,9 +159,7 @@ UI::on_button_press(GtkWidget* widget, GdkEventButton* event)
     return TRUE;
 }
 
-gboolean
-UI::on_mouse_hover(GtkWidget* widget, GdkEventButton* event)
-{
+gboolean UI::on_mouse_hover(GtkWidget* widget, GdkEventButton* event) {
     int new_hover = -1;
     // collision detection
     for (size_t i = 0; i < rects.size(); i++) {
@@ -207,9 +180,7 @@ UI::on_mouse_hover(GtkWidget* widget, GdkEventButton* event)
     return TRUE;
 }
 
-gboolean
-UI::on_mouse_leave(GtkWidget* widget, GdkEventButton* event)
-{
+gboolean UI::on_mouse_leave(GtkWidget* widget, GdkEventButton* event) {
     if (hovered_index != -1) {
         hovered_index = -1;
         gtk_widget_queue_draw(widget);
@@ -222,9 +193,7 @@ UI::on_mouse_leave(GtkWidget* widget, GdkEventButton* event)
 // CSS Styles
 // ------------------------------------------------------------------------------------------------
 
-void
-UI::initializeStyles()
-{
+void UI::initializeStyles() {
     // box context
     GtkWidgetPath* box_path = gtk_widget_path_new();
     gtk_widget_path_append_type(box_path, GTK_TYPE_BOX);
@@ -248,19 +217,15 @@ UI::initializeStyles()
     gtk_widget_path_free(icon_path);
 
     for (int mask = 0; mask < (1 << 4); ++mask) {
-        StyleKey styleKey{ static_cast<bool>(mask & (1 << 0)),
-                           static_cast<bool>(mask & (1 << 1)),
-                           static_cast<bool>(mask & (1 << 2)),
-                           static_cast<bool>(mask & (2 << 3)) };
+        StyleKey styleKey{static_cast<bool>(mask & (1 << 0)), static_cast<bool>(mask & (1 << 1)),
+                          static_cast<bool>(mask & (1 << 2)), static_cast<bool>(mask & (2 << 3))};
         styles[styleKey] = getStyle(styleKey, box_style_ctx, icon_style_ctx);
     }
 
     return;
 }
 
-Style
-UI::getStyle(StyleKey key, GtkStyleContext* box_ctx, GtkStyleContext* icon_ctx)
-{
+Style UI::getStyle(StyleKey key, GtkStyleContext* box_ctx, GtkStyleContext* icon_ctx) {
     Style style;
 
     if (key.is_hovered)
@@ -296,36 +261,34 @@ UI::getStyle(StyleKey key, GtkStyleContext* box_ctx, GtkStyleContext* icon_ctx)
     // box properties
     GtkStateFlags state = gtk_style_context_get_state(box_ctx);
     style.box_background_color =
-      get_color_prop(box_ctx, "background-color", state, style.box_background_color);
+        get_color_prop(box_ctx, "background-color", state, style.box_background_color);
 
     style.box_border_color =
-      get_color_prop(box_ctx, "outline-color", state, style.box_border_color);
+        get_color_prop(box_ctx, "outline-color", state, style.box_border_color);
 
     style.box_border_width = get_int_prop(box_ctx, "outline-width", state, style.box_border_width);
 
     style.box_corner_radius =
-      get_int_prop(box_ctx, "border-radius", state, style.box_corner_radius);
+        get_int_prop(box_ctx, "border-radius", state, style.box_corner_radius);
 
     GtkBorder b;
     gtk_style_context_get_margin(box_ctx, state, &b);
-    style.box_gap = b.left; // default return is 0 anyways
+    style.box_gap = b.left;  // default return is 0 anyways
 
     // icon properties
     style.icon_padding =
-      get_int_prop(icon_ctx, "padding", GTK_STATE_FLAG_NORMAL, style.icon_padding);
+        get_int_prop(icon_ctx, "padding", GTK_STATE_FLAG_NORMAL, style.icon_padding);
 
     style.icon_min_display_w =
-      get_int_prop(icon_ctx, "min-width", GTK_STATE_FLAG_NORMAL, style.icon_min_display_w);
+        get_int_prop(icon_ctx, "min-width", GTK_STATE_FLAG_NORMAL, style.icon_min_display_w);
 
     style.icon_min_display_h =
-      get_int_prop(icon_ctx, "min-height", GTK_STATE_FLAG_NORMAL, style.icon_min_display_h);
+        get_int_prop(icon_ctx, "min-height", GTK_STATE_FLAG_NORMAL, style.icon_min_display_h);
 
     return style;
 }
 
-int
-UI::get_int_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state, int def)
-{
+int UI::get_int_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state, int def) {
     GValue v = G_VALUE_INIT;
 
     gtk_style_context_get_property(ctx, name, state, &v);
@@ -341,9 +304,8 @@ UI::get_int_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state, in
     return static_cast<int>(result);
 }
 
-GdkRGBA
-UI::get_color_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state, const GdkRGBA& def)
-{
+GdkRGBA UI::get_color_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state,
+                           const GdkRGBA& def) {
     GValue v = G_VALUE_INIT;
 
     gtk_style_context_get_property(ctx, name, state, &v);
@@ -365,9 +327,8 @@ UI::get_color_prop(GtkStyleContext* ctx, const char* name, GtkStateFlags state, 
 // Drawing
 // ------------------------------------------------------------------------------------------------
 
-void
-UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap, float scale)
-{
+void UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap,
+                   float scale) {
     rects.clear();
     rects.reserve(windows.size());
 
@@ -384,9 +345,8 @@ UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap
         }
 
         // In some really weird transient cases, there can be an empty column
-        if (col_windows.empty())
-            continue;
-        
+        if (col_windows.empty()) continue;
+
         int box_width = col_windows[0]->width * scale;
 
         int n = col_windows.size();
@@ -403,14 +363,14 @@ UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap
 
             int box_height = base_height + (i < remainder ? 1 : 0);
 
-            rects.push_back({ .x = x,
-                              .y = y,
-                              .w = box_width,
-                              .h = box_height,
-                              .window_id = w->id,
-                              .is_focused = w->is_focused,
-                              .is_urgent = w->is_urgent,
-                              .icon = getIcon(w->app_id, w->title, box_height) });
+            rects.push_back({.x = x,
+                             .y = y,
+                             .w = box_width,
+                             .h = box_height,
+                             .window_id = w->id,
+                             .is_focused = w->is_focused,
+                             .is_urgent = w->is_urgent,
+                             .icon = getIcon(w->app_id, w->title, box_height)});
 
             y += box_height + box_gap;
         }
@@ -419,9 +379,7 @@ UI::makeRects(const std::vector<const Window*>& windows, int height, int box_gap
     }
 }
 
-float
-UI::computeScale(const std::vector<const Window*>& windows, int target_height)
-{
+float UI::computeScale(const std::vector<const Window*>& windows, int target_height) {
     int n_cols = windows[windows.size() - 1]->col + 1;
 
     float max_height = windows[0]->height;
@@ -434,24 +392,21 @@ UI::computeScale(const std::vector<const Window*>& windows, int target_height)
         }
         max_height = std::max(max_height, height);
     }
-    if (max_height <= 0)
-        return 0.f;
+    if (max_height <= 0) return 0.f;
 
     return target_height / max_height;
 }
 
-void
-UI::rounded_rect(cairo_t* cr, double x, double y, double w, double h, double r)
-{
+void UI::rounded_rect(cairo_t* cr, double x, double y, double w, double h, double r) {
     double x2 = x + w;
     double y2 = y + h;
 
     cairo_new_sub_path(cr);
 
-    cairo_arc(cr, x2 - r, y + r, r, -G_PI / 2, 0);      // top-right
-    cairo_arc(cr, x2 - r, y2 - r, r, 0, G_PI / 2);      // bottom-right
-    cairo_arc(cr, x + r, y2 - r, r, G_PI / 2, G_PI);    // bottom-left
-    cairo_arc(cr, x + r, y + r, r, G_PI, 3 * G_PI / 2); // top-left
+    cairo_arc(cr, x2 - r, y + r, r, -G_PI / 2, 0);       // top-right
+    cairo_arc(cr, x2 - r, y2 - r, r, 0, G_PI / 2);       // bottom-right
+    cairo_arc(cr, x + r, y2 - r, r, G_PI / 2, G_PI);     // bottom-left
+    cairo_arc(cr, x + r, y + r, r, G_PI, 3 * G_PI / 2);  // top-left
 
     cairo_close_path(cr);
 }
@@ -460,9 +415,7 @@ UI::rounded_rect(cairo_t* cr, double x, double y, double w, double h, double r)
 // Icons
 // ------------------------------------------------------------------------------------------------
 
-cairo_surface_t*
-UI::getIcon(const std::string& app_id, const std::string& title, int icon_size)
-{
+cairo_surface_t* UI::getIcon(const std::string& app_id, const std::string& title, int icon_size) {
     std::vector<std::string> tokens;
 
     // If we have a custom rule for this appid/title, apply the regex replace for the app_id / title
@@ -475,17 +428,15 @@ UI::getIcon(const std::string& app_id, const std::string& title, int icon_size)
 
     // Otherwise (or as a fallback), split the appid to get tokens
     std::string cleaned;
-    for (char c : app_id)
-        cleaned += std::isalnum(static_cast<unsigned char>(c)) ? c : ' ';
+    for (char c : app_id) cleaned += std::isalnum(static_cast<unsigned char>(c)) ? c : ' ';
 
     std::stringstream ss(cleaned);
     std::string word;
     while (ss >> word) {
-        if (word.size() < 2)
-            continue;
+        if (word.size() < 2) continue;
 
-        std::transform(
-          word.begin(), word.end(), word.begin(), [](unsigned char c) { return std::tolower(c); });
+        std::transform(word.begin(), word.end(), word.begin(),
+                       [](unsigned char c) { return std::tolower(c); });
         tokens.push_back(word);
     }
 
@@ -496,7 +447,7 @@ UI::getIcon(const std::string& app_id, const std::string& title, int icon_size)
         if (it != icon_cache.end()) {
             if (it->second != nullptr)
                 return it->second;
-            else // negative cache hit
+            else  // negative cache hit
                 continue;
         }
 
@@ -505,8 +456,7 @@ UI::getIcon(const std::string& app_id, const std::string& title, int icon_size)
         GError* err = nullptr;
         GdkPixbuf* pixbuf = gtk_icon_info_load_icon(icon_info, &err);
         if (!pixbuf) {
-            if (err)
-                g_error_free(err);
+            if (err) g_error_free(err);
 
             icon_cache[token] = nullptr;
             continue;
